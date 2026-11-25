@@ -1,5 +1,9 @@
 ## Changelog
 
+### 2026-11-25 Version 1.36.0
+
+- Bot: `.edit` can now replace blocks with different block arguments on the same layer, resetting all arguments to the replacement block's defaults.
+
 ### 2026-11-08 Version 1.35.0
 
 - Bot: When the bot is not the world owner, and it is trying to place labels, warning is printed (only world owner can place labels).

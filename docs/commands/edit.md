@@ -20,7 +20,7 @@ Replace the first matching substring in each selected block's name. Matching is 
 .edit name red blue
 ```
 
-This changes names containing `RED` to their corresponding `BLUE` variants where those variants exist. Names used by this command may differ from palette labels. Existing arguments are retained.
+This changes names containing `RED` to their corresponding `BLUE` variants where those variants exist. Names used by this command may differ from palette labels. Existing arguments are retained when both blocks support the same arguments. Otherwise, **all arguments reset to the replacement block's defaults**, including arguments shared by both blocks.
 
 ## Replace by ID
 
@@ -28,15 +28,15 @@ This changes names containing `RED` to their corresponding `BLUE` variants where
 .edit id find_id replace_id
 ```
 
-Use numeric PixelWalker block IDs. Both IDs must exist, must use the same layer, and must support the same block settings. The existing setting values are retained.
+Use numeric PixelWalker block IDs. Both IDs must exist and must use the same layer. Existing setting values are retained when both blocks support the same arguments. Otherwise, **all arguments reset to the replacement block's defaults**, including settings shared by both blocks.
 
-`find_id` cannot be `0` (air). You can use air as the replacement only for blocks with compatible settings.
+`find_id` cannot be `0` (air). You can use air as the replacement on any layer.
 
 ```text
 .edit id 12 13
 ```
 
-This illustrates the syntax; verify that the chosen IDs exist and are compatible in the current PixelWalker block list.
+This illustrates the syntax; verify that the chosen IDs exist and use the same layer in the current PixelWalker block list.
 
 ## Edit numeric arguments
 

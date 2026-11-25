@@ -676,6 +676,10 @@ function helpCommandReceived(args: string[], playerId: number) {
         '.edit id find_id replace_id - edits selected block ids from "find_id" to "replace_id".',
         playerId,
       )
+      sendPrivateChatMessage(
+        'Replacements must stay on the same layer. Matching settings are kept; otherwise all settings reset to defaults.',
+        playerId,
+      )
       sendPrivateChatMessage('edit math_op number [name_find] - edits selected block number arguments.', playerId)
       sendPrivateChatMessage('math_op - add, sub, mul or div.', playerId)
       sendPrivateChatMessage('name_find - restricts to blocks with this substring in their name', playerId)
@@ -1007,6 +1011,42 @@ function editCommandReceived(args: string[], playerId: number) {
   placeEditedBlocks(playerId, editedBlocks)
 }
 
+function createEditedBlock(block: Block, replaceWithId: number): Block {
+  const blocksById = getPwBlocksByPwId()
+  const sourceFields = blocksById.get(block.bId)!.Fields ?? []
+  const replacementFields = blocksById.get(replaceWithId)!.Fields ?? []
+  if (isEqual(sourceFields, replacementFields)) {
+    return new Block(replaceWithId, block.args)
+  }
+
+  const args: Block['args'] = {}
+  for (const field of replacementFields) {
+    if (field.DefaultValue !== undefined) {
+      args[field.Name] = field.DefaultValue
+    } else if (field.Required) {
+      // Optional fields without explicit defaults are left to the game's defaults.
+      switch (field.Type) {
+        case 'String':
+          args[field.Name] = ''
+          break
+        case 'Int32':
+        case 'UInt32':
+          args[field.Name] = 0
+          break
+        case 'Boolean':
+          args[field.Name] = false
+          break
+        case 'DrumNote[]':
+        case 'PianoNote[]':
+        case 'GuitarNote[]':
+          args[field.Name] = new Uint8Array(field.MinLength)
+          break
+      }
+    }
+  }
+  return new Block(replaceWithId, args)
+}
+
 function editNameCommand(args: string[], playerId: number): WorldBlock[] {
   let searchFor = args[1]
   let replaceWith = args[2]
@@ -1033,7 +1073,7 @@ function editNameCommand(args: string[], playerId: number): WorldBlock[] {
           warning = '.edit name does not support changing layers'
           return worldBlock
         }
-        deepBlock.block = new Block(possBlockId, worldBlock.block.args)
+        deepBlock.block = createEditedBlock(worldBlock.block, possBlockId)
         counter++
         editedBlocks.push(deepBlock)
         return deepBlock
@@ -1076,19 +1116,8 @@ function editIdCommand(args: string[], playerId: number): WorldBlock[] {
     throw new GameError(`Invalid id specified: replace_id=${replaceWithId}`, playerId)
   }
 
-  if (replaceWithId === 0) {
-    replaceWithBlock.Layer = searchForBlock.Layer
-  }
-
-  if (searchForBlock.Layer !== replaceWithBlock.Layer) {
+  if (replaceWithId !== 0 && searchForBlock.Layer !== replaceWithBlock.Layer) {
     throw new GameError(`find and replace block layers must match`, playerId)
-  }
-
-  if (
-    (searchForBlock.Fields !== undefined || replaceWithBlock.Fields !== undefined) &&
-    !isEqual(searchForBlock.Fields, replaceWithBlock.Fields)
-  ) {
-    throw new GameError(`find and replace block arguments must match`, playerId)
   }
 
   const editedBlocks: WorldBlock[] = []
@@ -1100,7 +1129,7 @@ function editIdCommand(args: string[], playerId: number): WorldBlock[] {
       return worldBlock
     } else {
       const deepBlock = cloneDeep(worldBlock)
-      deepBlock.block = new Block(replaceWithId, worldBlock.block.args)
+      deepBlock.block = createEditedBlock(worldBlock.block, replaceWithId)
       counter++
       editedBlocks.push(deepBlock)
       return deepBlock
